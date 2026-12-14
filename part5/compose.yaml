@@ -1,0 +1,63 @@
+services:
+
+  web:
+    build: ./web
+    container_name: web
+    ports:
+      - "5000:5000"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+
+    command: >
+      redis-server
+      --appendonly yes
+
+    volumes:
+      - redis-data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+    networks:
+      - app-net
+
+    restart: unless-stopped
+
+  redis-commander:
+    image: rediscommander/redis-commander
+    container_name: redis-ui
+
+    environment:
+      REDIS_HOSTS: local:redis:6379
+
+    ports:
+      - "8081:8081"
+
+    depends_on:
+      - redis
+
+    networks:
+      - app-net
+
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+
+networks:
+  app-net:
+    driver: bridge
